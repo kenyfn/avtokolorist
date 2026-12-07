@@ -14,7 +14,6 @@ export function PaintMaterial({ paint }: { paint: Paint }) {
       clearcoatRoughness={m.clearcoatRoughness}
       iridescence={m.iridescence}
       iridescenceIOR={m.iridescenceIOR}
-      iridescenceThicknessRange={[180, 520]}
       sheen={m.sheen}
       sheenColor="#ffffff"
       sheenRoughness={0.4}
@@ -33,7 +32,6 @@ export function applyPaintToMaterial(mat: MeshPhysicalMaterial, paint: Paint) {
   mat.clearcoatRoughness = m.clearcoatRoughness;
   mat.iridescence = m.iridescence;
   mat.iridescenceIOR = m.iridescenceIOR;
-  mat.iridescenceThicknessRange = [180, 520];
   mat.sheen = m.sheen;
   mat.envMapIntensity = m.envMapIntensity;
   mat.needsUpdate = true;

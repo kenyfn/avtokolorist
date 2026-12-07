@@ -1,6 +1,6 @@
 import { ContactShadows, Environment, Lightformer, OrbitControls, useProgress } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { Vector3 } from "three";
 import { BODY_PRESETS } from "../data/bodyPresets";
 import { bodyVariant, getModelOrDefault } from "../data/catalog";
@@ -54,19 +54,21 @@ function ViewerBridge({ handleRef }: { handleRef: Ref<ViewerHandle> }) {
   const { gl, scene, camera, controls, size } = useThree();
   const aspect = size.width / Math.max(1, size.height);
   const portrait = aspect < 1.25;
-  // Подгоняем дистанцию при первом показе и при смене ориентации экрана.
+  // Подгоняем дистанцию при первом показе и при смене ориентации экрана. Делаем это в цикле
+  // кадров, когда холст уже имеет размер и OrbitControls зарегистрированы, — иначе при
+  // перезагрузке страницы камера могла остаться направленной мимо машины.
+  const fitted = useRef<boolean | null>(null);
   useEffect(() => {
-    if (size.width === 0 || size.height === 0) return;
-    const c = controls as unknown as OrbitControlsImpl | null;
+    fitted.current = false;
+  }, [portrait]);
+  useFrame(() => {
+    if (fitted.current !== false || size.width === 0 || size.height === 0 || !controls) return;
+    const c = controls as unknown as OrbitControlsImpl;
     camera.position.copy(fittedCamera(aspect));
-    if (c) {
-      c.target.copy(TARGET);
-      c.update();
-    } else {
-      camera.lookAt(TARGET);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portrait, controls, size.width > 0]);
+    c.target.copy(TARGET);
+    c.update();
+    fitted.current = true;
+  });
   useImperativeHandle(
     handleRef,
     () => ({

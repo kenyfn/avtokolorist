@@ -67,7 +67,8 @@ export function GltfCar({ url, rules, config, selected, interactive, onSelect, o
     const box = new Box3().setFromObject(root);
     const size = box.getSize(new Vector3());
     const longest = Math.max(size.x, size.z) || 1;
-    const k = TARGET_LENGTH / longest;
+    // Модели в метрах (2–7 м) оставляем в реальном масштабе, остальные приводим к ~4,6 м.
+    const k = longest >= 2 && longest <= 7 ? 1 : TARGET_LENGTH / longest;
     root.scale.setScalar(k);
     // Длинная ось модели должна идти вдоль x
     if (size.z > size.x) root.rotation.y = Math.PI / 2;
