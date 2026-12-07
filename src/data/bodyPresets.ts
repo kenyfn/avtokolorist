@@ -1,4 +1,5 @@
 import type { BodyType, PartId } from "../domain/types";
+import { t } from "../i18n";
 
 /**
  * Параметрическое описание демонстрационного кузова (метры; x — вдоль машины, нос в +x;
@@ -30,11 +31,21 @@ export interface BodySpec {
 }
 
 export const BODY_LABELS: Record<BodyType, string> = {
-  sedan: "Седан",
-  hatchback: "Хэтчбек",
-  suv: "Кроссовер / SUV",
-  coupe: "Купе",
-  wagon: "Универсал",
+  get sedan() {
+    return t("Sedan");
+  },
+  get hatchback() {
+    return t("Hatchback");
+  },
+  get suv() {
+    return t("Crossover / SUV");
+  },
+  get coupe() {
+    return t("Coupe");
+  },
+  get wagon() {
+    return t("Wagon");
+  },
 };
 
 export const BODY_PRESETS: Record<BodyType, BodySpec> = {

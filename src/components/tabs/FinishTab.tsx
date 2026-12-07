@@ -2,6 +2,7 @@ import { FINISH_LIST } from "../../data/finishes";
 import { effectivePaint } from "../../domain/config";
 import { useConfigurator } from "../../state/configuratorStore";
 import { TargetBanner } from "./TargetBanner";
+import { t } from "../../i18n";
 
 export function FinishTab() {
   const { config, target, setFinish } = useConfigurator();
@@ -9,7 +10,7 @@ export function FinishTab() {
   return (
     <div className="tab-body">
       <TargetBanner />
-      <div className="finish-list" role="radiogroup" aria-label="Тип покрытия">
+      <div className="finish-list" role="radiogroup" aria-label={t("Finish type")}>
         {FINISH_LIST.map((f) => {
           const active = paint.finish === f.id;
           return (

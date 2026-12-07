@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { t } from "../../i18n";
 
 interface Props {
   open: boolean;
@@ -38,7 +39,7 @@ export function Dialog({ open, title, onClose, children, wide }: Props) {
         <div className="dialog-body">
           <header className="dialog-head">
             <h2 id={titleId}>{title}</h2>
-            <button type="button" className="icon-btn" onClick={onClose} aria-label="Закрыть окно">
+            <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close dialog")}>
               ✕
             </button>
           </header>

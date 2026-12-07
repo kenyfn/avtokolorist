@@ -1,6 +1,8 @@
 // Базовые доменные типы. Не зависят от UI и от способа хранения данных,
 // поэтому их можно переиспользовать на будущем сервере.
 
+import type { Localized } from "../i18n";
+
 export type FinishId = "gloss" | "matte" | "satin" | "metallic" | "pearl" | "chrome";
 
 /** Детали, которые можно окрасить отдельно от основного цвета кузова. */
@@ -43,6 +45,8 @@ export type ModelAsset =
       partMap: GltfPartRule[];
       /** Источник и условия лицензии — обязательно для коммерческого показа. */
       license: string;
+      /** Ссылка на страницу модели (для указания авторства по CC BY). */
+      sourceUrl?: string;
     };
 
 export interface BodyVariant {
@@ -57,11 +61,11 @@ export interface CatalogModel {
   years: { from: number; to: number };
   bodies: BodyVariant[];
   originalPaint: Paint;
-  originalPaintName: string;
+  originalPaintName: Localized;
   originalRims: Paint;
   /** true — демонстрационная модель, не соответствующая реальному автомобилю. */
   demo: boolean;
-  description: string;
+  description: Localized;
 }
 
 // ---------- Бизнес-сущности ----------

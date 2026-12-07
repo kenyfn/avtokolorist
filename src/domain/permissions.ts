@@ -1,4 +1,5 @@
 import type { Role, User } from "./types";
+import { t } from "../i18n";
 
 export type Action =
   | "workspace:edit"
@@ -14,8 +15,12 @@ const MATRIX: Record<Role, Action[]> = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
-  admin: "Администратор",
-  staff: "Сотрудник",
+  get admin() {
+    return t("Administrator");
+  },
+  get staff() {
+    return t("Employee");
+  },
 };
 
 export function can(user: Pick<User, "role"> | null | undefined, action: Action): boolean {

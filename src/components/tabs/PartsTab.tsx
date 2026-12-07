@@ -4,6 +4,7 @@ import { PARTS } from "../../data/parts";
 import { effectivePaint } from "../../domain/config";
 import { useConfigurator } from "../../state/configuratorStore";
 import { Swatch } from "../ui/Swatch";
+import { t } from "../../i18n";
 
 export function PartsTab() {
   const { config, target, setTarget, setPartOverride, setTab, customModel } = useConfigurator();
@@ -12,10 +13,12 @@ export function PartsTab() {
   return (
     <div className="tab-body">
       <p className="small muted">
-        Выберите деталь в списке или кликните по ней на 3D-модели. Деталь со своим цветом не меняется при смене основного цвета.
+        {t("Pick a part in the list or click it on the 3D model. A part with its own color keeps it when the main color changes.")}
       </p>
       {customModel && (
-        <p className="small warn">Для загруженной модели детали распознаются по именам материалов — часть из них может не найтись.</p>
+        <p className="small warn">
+          {t("For an uploaded model, parts are detected by material names, so some may not be found.")}
+        </p>
       )}
       <ul className="part-list" role="list">
         <li>
@@ -27,7 +30,7 @@ export function PartsTab() {
           >
             <Swatch paint={config.paint} />
             <span className="part-text">
-              <strong>Весь автомобиль (кузов)</strong>
+              <strong>{t("Whole car (body)")}</strong>
               <span className="small muted">
                 {config.paint.hex.toUpperCase()} · {FINISHES[config.paint.finish].label}
               </span>
@@ -52,25 +55,28 @@ export function PartsTab() {
                 <span className="part-text">
                   <strong>{PARTS[p].label}</strong>
                   <span className="small muted">
-                    {own ? `Свой цвет: ${paint.hex.toUpperCase()} · ${FINISHES[paint.finish].label}` : "Как кузов"} — {PARTS[p].hint}
+                    {own
+                      ? t("Own color: {hex} · {finish}", { hex: paint.hex.toUpperCase(), finish: FINISHES[paint.finish].label })
+                      : t("Same as body")}{" "}
+                    — {PARTS[p].hint}
                   </span>
                 </span>
               </button>
               {own && (
                 <div className="part-actions">
                   <button type="button" className="btn btn-sm" onClick={() => (setTarget(p), setTab("color"))}>
-                    Цвет
+                    {t("Color")}
                   </button>
                   <button type="button" className="btn btn-sm" onClick={() => (setTarget(p), setTab("finish"))}>
-                    Покрытие
+                    {t("Finish")}
                   </button>
                   <button
                     type="button"
                     className="btn btn-sm btn-ghost"
                     onClick={() => setPartOverride(p, false)}
-                    aria-label={`${PARTS[p].label}: вернуть цвет кузова`}
+                    aria-label={t("{part}: use the body color", { part: PARTS[p].label })}
                   >
-                    Как кузов
+                    {t("Same as body")}
                   </button>
                 </div>
               )}

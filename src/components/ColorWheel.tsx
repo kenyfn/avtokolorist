@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { hexToHsv, hsvToHex, type Hsv } from "../domain/color";
+import { t } from "../i18n";
 
 interface Props {
   hex: string;
@@ -92,11 +93,11 @@ export function ColorWheel({ hex, onChange, onCommit }: Props) {
         className="wheel"
         role="slider"
         tabIndex={0}
-        aria-label="Цветовой круг: стрелки влево/вправо — оттенок, вверх/вниз — насыщенность"
+        aria-label={t("Color wheel: left/right arrows change hue, up/down change saturation")}
         aria-valuemin={0}
         aria-valuemax={360}
         aria-valuenow={Math.round(hsv.h)}
-        aria-valuetext={`Оттенок ${Math.round(hsv.h)}°, насыщенность ${Math.round(hsv.s * 100)}%`}
+        aria-valuetext={t("Hue {h}°, saturation {s}%", { h: Math.round(hsv.h), s: Math.round(hsv.s * 100) })}
         onKeyDown={onKey}
         onPointerDown={(e) => {
           dragging.current = true;
@@ -115,7 +116,7 @@ export function ColorWheel({ hex, onChange, onCommit }: Props) {
         <span className="wheel-marker" style={{ left: `${mx}%`, top: `${my}%`, background: hex }} aria-hidden="true" />
       </div>
       <label className="field brightness">
-        <span>Яркость: {Math.round(hsv.v * 100)}%</span>
+        <span>{t("Brightness: {v}%", { v: Math.round(hsv.v * 100) })}</span>
         <input
           type="range"
           min={0}

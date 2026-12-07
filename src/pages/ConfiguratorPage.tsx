@@ -17,13 +17,14 @@ import { CarViewer } from "../three/CarViewer";
 import { useConfigurator, type TabId } from "../state/configuratorStore";
 import { toast } from "../state/toastStore";
 import { useUi, viewerRef } from "../state/uiStore";
+import { loc, t } from "../i18n";
 
-const TABS: { id: TabId; label: string; step: number }[] = [
-  { id: "car", label: "Автомобиль", step: 1 },
-  { id: "color", label: "Цвет", step: 2 },
-  { id: "finish", label: "Покрытие", step: 3 },
-  { id: "parts", label: "Детали", step: 4 },
-  { id: "save", label: "Сохранить", step: 5 },
+const TABS: { id: TabId; label: () => string; step: number }[] = [
+  { id: "car", label: () => t("Car"), step: 1 },
+  { id: "color", label: () => t("Color"), step: 2 },
+  { id: "finish", label: () => t("Finish"), step: 3 },
+  { id: "parts", label: () => t("Parts"), step: 4 },
+  { id: "save", label: () => t("Save"), step: 5 },
 ];
 
 export function ConfiguratorPage() {
@@ -63,23 +64,23 @@ export function ConfiguratorPage() {
   };
 
   const reset = () => {
-    if (window.confirm("Сбросить цвета и покрытия к заводским для этой модели?")) {
+    if (window.confirm(t("Reset colors and finishes to the factory ones for this model?"))) {
       s.resetAll();
-      toast.info("Настройки сброшены к заводскому цвету.");
+      toast.info(t("Settings reset to the factory color."));
     }
   };
 
   return (
     <div className="configurator">
-      <section className="viewer" aria-label="3D-просмотр автомобиля">
+      <section className="viewer" aria-label={t("3D car view")}>
         <ErrorBoundary
           resetKey={`${s.config.carId}-${s.config.bodyType}`}
           fallback={(_e, retry) => (
             <div className="viewer-fallback" role="alert">
-              <strong>Не удалось отобразить 3D-сцену</strong>
-              <p>Попробуйте обновить страницу. Остальные функции продолжают работать.</p>
+              <strong>{t("Could not display the 3D scene")}</strong>
+              <p>{t("Try reloading the page. Everything else still works.")}</p>
               <button type="button" className="btn" onClick={retry}>
-                Повторить
+                {t("Retry")}
               </button>
             </div>
           )}
@@ -99,10 +100,13 @@ export function ConfiguratorPage() {
         {s.sharedFrom?.workspaceName && (
           <div className="shared-banner" role="note">
             <span>
-              Вариант {s.sharedFrom.variantName ? `«${s.sharedFrom.variantName}» ` : ""}от <strong>{s.sharedFrom.workspaceName}</strong>
+              {s.sharedFrom.variantName
+                ? t("Variant “{name}” from", { name: s.sharedFrom.variantName })
+                : t("Variant from")}{" "}
+              <strong>{s.sharedFrom.workspaceName}</strong>
               {s.sharedFrom.workspacePhone ? ` · ${formatPhone(s.sharedFrom.workspacePhone)}` : ""}
             </span>
-            <button type="button" className="icon-btn" onClick={s.clearShared} aria-label="Скрыть информацию о компании">
+            <button type="button" className="icon-btn" onClick={s.clearShared} aria-label={t("Hide company info")}>
               ✕
             </button>
           </div>
@@ -113,11 +117,11 @@ export function ConfiguratorPage() {
           <div>
             <div className="viewer-summary-title">
               {s.compare ? (
-                <>Оригинал: {model.originalPaintName}</>
+                <>{t("Original: {color}", { color: loc(model.originalPaintName) })}</>
               ) : (
                 <>
                   {s.target ? `${PARTS[s.target].label}: ` : ""}
-                  {named?.name ?? "Свой цвет"}
+                  {named?.name ?? t("Custom color")}
                 </>
               )}
             </div>
@@ -127,21 +131,21 @@ export function ConfiguratorPage() {
             </div>
             <div className="viewer-summary-car">
               {describeCar(s.config)}
-              {s.customModel ? " · своя модель" : model.demo ? " · демо-модель" : ""}
+              {s.customModel ? ` · ${t("own model")}` : model.demo ? ` · ${t("demo model")}` : ""}
             </div>
           </div>
         </div>
 
-        {s.compare && <div className="compare-badge">Режим сравнения: заводской цвет</div>}
+        {s.compare && <div className="compare-badge">{t("Compare mode: factory color")}</div>}
 
-        <div className="viewer-tools" role="toolbar" aria-label="Управление видом">
-          <button type="button" className="tool-btn" onClick={() => viewerRef.current?.zoom(0.8)} aria-label="Приблизить">
+        <div className="viewer-tools" role="toolbar" aria-label={t("View controls")}>
+          <button type="button" className="tool-btn" onClick={() => viewerRef.current?.zoom(0.8)} aria-label={t("Zoom in")}>
             ＋
           </button>
-          <button type="button" className="tool-btn" onClick={() => viewerRef.current?.zoom(1.25)} aria-label="Отдалить">
+          <button type="button" className="tool-btn" onClick={() => viewerRef.current?.zoom(1.25)} aria-label={t("Zoom out")}>
             −
           </button>
-          <button type="button" className="tool-btn" onClick={() => viewerRef.current?.resetView()} aria-label="Сбросить ракурс">
+          <button type="button" className="tool-btn" onClick={() => viewerRef.current?.resetView()} aria-label={t("Reset view")}>
             ⟲
           </button>
           <button
@@ -149,38 +153,38 @@ export function ConfiguratorPage() {
             className={`tool-btn${autoRotate ? " is-active" : ""}`}
             aria-pressed={autoRotate}
             onClick={() => setAutoRotate((v) => !v)}
-            aria-label="Автоматическое вращение"
+            aria-label={t("Auto-rotate")}
           >
             ↻
           </button>
         </div>
         <p className="viewer-hint" aria-hidden="true">
-          Вращайте мышью или пальцем · колёсико/щипок — масштаб · клик по детали — выбрать
+          {t("Drag to rotate · scroll/pinch to zoom · click a part to select it")}
         </p>
       </section>
 
-      <section className="panel" aria-label="Настройки">
-        <div className="tabs" role="tablist" aria-label="Шаги настройки">
-          {TABS.map((t, i) => (
+      <section className="panel" aria-label={t("Settings")}>
+        <div className="tabs" role="tablist" aria-label={t("Setup steps")}>
+          {TABS.map((tab, i) => (
             <button
-              key={t.id}
+              key={tab.id}
               ref={(el) => {
                 tabRefs.current[i] = el;
               }}
-              id={`tab-${t.id}`}
+              id={`tab-${tab.id}`}
               role="tab"
               type="button"
-              aria-selected={s.activeTab === t.id}
-              aria-controls={`panel-${t.id}`}
-              tabIndex={s.activeTab === t.id ? 0 : -1}
-              className={`tab${s.activeTab === t.id ? " is-active" : ""}`}
-              onClick={() => s.setTab(t.id)}
+              aria-selected={s.activeTab === tab.id}
+              aria-controls={`panel-${tab.id}`}
+              tabIndex={s.activeTab === tab.id ? 0 : -1}
+              className={`tab${s.activeTab === tab.id ? " is-active" : ""}`}
+              onClick={() => s.setTab(tab.id)}
               onKeyDown={(e) => onTabKey(e, i)}
             >
               <span className="tab-step" aria-hidden="true">
-                {t.step}
+                {tab.step}
               </span>
-              {t.label}
+              {tab.label()}
             </button>
           ))}
         </div>
@@ -194,7 +198,7 @@ export function ConfiguratorPage() {
 
         <div className="action-bar">
           <button type="button" className="btn" onClick={reset}>
-            Сбросить
+            {t("Reset")}
           </button>
           <button
             type="button"
@@ -202,13 +206,13 @@ export function ConfiguratorPage() {
             aria-pressed={s.compare}
             onClick={() => s.setCompare(!s.compare)}
           >
-            {s.compare ? "Вернуть мой вариант" : "Сравнить с оригиналом"}
+            {s.compare ? t("Back to my variant") : t("Compare with original")}
           </button>
           <button type="button" className="btn btn-primary" onClick={openSave}>
-            Сохранить вариант
+            {t("Save variant")}
           </button>
           <button type="button" className="btn btn-accent" onClick={openLead}>
-            Запросить расчёт
+            {t("Request a quote")}
           </button>
         </div>
       </section>

@@ -46,7 +46,8 @@ function matchPart(obj: Mesh, rules: GltfPartRule[]): PartId | "body" | null {
  * Окрашиваются только меши, совпавшие с правилами partMap.
  */
 export function GltfCar({ url, rules, config, selected, interactive, onSelect, onMapped }: Props) {
-  const gltf = useGLTF(url);
+  // Draco-декодер лежит локально в public/draco — сайт работает без внешних CDN.
+  const gltf = useGLTF(url, "./draco/");
 
   const { root, painted } = useMemo(() => {
     const root: Object3D = gltf.scene.clone(true);

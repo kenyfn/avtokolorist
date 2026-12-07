@@ -10,6 +10,7 @@ import { useSession } from "../state/sessionStore";
 import { toast } from "../state/toastStore";
 import { useUi } from "../state/uiStore";
 import { Swatch } from "./ui/Swatch";
+import { dateLocale, t } from "../i18n";
 
 /** Список сохранённых вариантов с действиями «Открыть», «Ссылка», «Удалить». */
 export function SavedList({ items, compact }: { items: SavedConfig[]; compact?: boolean }) {
@@ -21,22 +22,22 @@ export function SavedList({ items, compact }: { items: SavedConfig[]; compact?: 
   const navigate = useNavigate();
 
   if (items.length === 0) {
-    return <p className="muted empty">Пока нет сохранённых вариантов. Настройте цвет и нажмите «Сохранить вариант».</p>;
+    return <p className="muted empty">{t("No saved variants yet. Set up a color and press “Save variant”.")}</p>;
   }
 
   const open = (item: SavedConfig) => {
     applyConfig(item.config);
     setTab("color");
     navigate("/");
-    toast.info(`Открыт вариант «${item.name}».`);
+    toast.info(t("Opened variant “{name}”.", { name: item.name }));
   };
 
   const remove = async (item: SavedConfig) => {
-    if (!window.confirm(`Удалить вариант «${item.name}»? Это действие нельзя отменить.`)) return;
+    if (!window.confirm(t("Delete variant “{name}”? This cannot be undone.", { name: item.name }))) return;
     try {
       await api.deleteConfig(item.id);
       bumpSaved();
-      toast.success("Вариант удалён.");
+      toast.success(t("Variant deleted."));
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -50,7 +51,7 @@ export function SavedList({ items, compact }: { items: SavedConfig[]; compact?: 
       {items.map((item) => (
         <li key={item.id} className="saved-item">
           {item.thumbnail ? (
-            <img src={item.thumbnail} alt={`Превью: ${item.name}`} className="saved-thumb" loading="lazy" />
+            <img src={item.thumbnail} alt={t("Preview: {name}", { name: item.name })} className="saved-thumb" loading="lazy" />
           ) : (
             <div className="saved-thumb saved-thumb-empty" aria-hidden="true">
               <Swatch paint={item.config.paint} size={44} />
@@ -61,22 +62,22 @@ export function SavedList({ items, compact }: { items: SavedConfig[]; compact?: 
             <span className="small muted">{describeCar(item.config)}</span>
             {(item.clientName || item.clientPhone) && (
               <span className="small">
-                Клиент: {item.clientName || "—"}
+                {t("Client:")} {item.clientName || "—"}
                 {item.clientPhone ? `, ${formatPhone(item.clientPhone)}` : ""}
               </span>
             )}
             {item.note && <span className="small muted">{item.note}</span>}
-            <span className="small muted">{new Date(item.createdAt).toLocaleString("ru-RU")}</span>
+            <span className="small muted">{new Date(item.createdAt).toLocaleString(dateLocale())}</span>
             <div className="row wrap">
               <button type="button" className="btn btn-sm" onClick={() => open(item)}>
-                Открыть
+                {t("Open")}
               </button>
               <button type="button" className="btn btn-sm" onClick={() => copyLink(item.config, item.name)}>
-                Ссылка клиенту
+                {t("Link for client")}
               </button>
               {canDelete(item) && (
                 <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(item)}>
-                  Удалить
+                  {t("Delete")}
                 </button>
               )}
             </div>

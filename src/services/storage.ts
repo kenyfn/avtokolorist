@@ -1,4 +1,5 @@
 import { AppError } from "./errors";
+import { t } from "../i18n";
 
 /** Обёртка над localStorage с обработкой ошибок (приватный режим, переполнение квоты). */
 export function readJSON<T>(key: string, fallback: T): T {
@@ -17,8 +18,8 @@ export function writeJSON(key: string, value: unknown): void {
     const quota = e instanceof DOMException && (e.name === "QuotaExceededError" || e.code === 22);
     throw new AppError(
       quota
-        ? "Не хватает места в хранилище браузера. Удалите старые варианты и повторите."
-        : "Браузер запретил сохранение данных (возможно, включён приватный режим).",
+        ? t("Not enough browser storage. Delete old variants and try again.")
+        : t("The browser blocked saving data (private mode may be on)."),
     );
   }
 }

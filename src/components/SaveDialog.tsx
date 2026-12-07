@@ -8,6 +8,7 @@ import { useSession } from "../state/sessionStore";
 import { toast } from "../state/toastStore";
 import { useUi, viewerRef } from "../state/uiStore";
 import { Dialog } from "./ui/Dialog";
+import { t } from "../i18n";
 
 export function SaveDialog() {
   const { saveOpen, closeDialogs, bumpSaved } = useUi();
@@ -37,7 +38,7 @@ export function SaveDialog() {
       const item = await api.saveConfig({ ...form, config, thumbnail });
       setSaved(item);
       bumpSaved();
-      toast.success("Вариант сохранён.");
+      toast.success(t("Variant saved."));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -48,44 +49,46 @@ export function SaveDialog() {
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <Dialog open={saveOpen} title="Сохранить вариант" onClose={closeDialogs}>
+    <Dialog open={saveOpen} title={t("Save variant")} onClose={closeDialogs}>
       {saved ? (
         <div className="stack">
           <p>
-            Вариант «<strong>{saved.name}</strong>» сохранён{session ? ` в рабочем пространстве «${session.workspace.name}»` : " в этом браузере"}.
+            {session
+              ? t("Variant “{name}” saved to the “{company}” workspace.", { name: saved.name, company: session.workspace.name })
+              : t("Variant “{name}” saved in this browser.", { name: saved.name })}
           </p>
           <div className="row wrap">
             <button type="button" className="btn btn-primary" onClick={() => copyLink(saved.config, saved.name)}>
-              Скопировать ссылку для клиента
+              {t("Copy link for the client")}
             </button>
             <button type="button" className="btn" onClick={closeDialogs}>
-              Готово
+              {t("Done")}
             </button>
           </div>
         </div>
       ) : (
         <form className="stack" onSubmit={submit} noValidate>
           <label className="field">
-            <span>Название варианта *</span>
+            <span>{t("Variant name *")}</span>
             <input value={form.name} onChange={set("name")} required maxLength={120} autoFocus />
           </label>
           {session && (
             <div className="grid-2">
               <label className="field">
-                <span>Имя клиента</span>
+                <span>{t("Client name")}</span>
                 <input value={form.clientName} onChange={set("clientName")} maxLength={100} autoComplete="off" />
               </label>
               <label className="field">
-                <span>Телефон клиента</span>
+                <span>{t("Client phone")}</span>
                 <input value={form.clientPhone} onChange={set("clientPhone")} inputMode="tel" placeholder="+7 900 000-00-00" autoComplete="off" />
               </label>
             </div>
           )}
           <label className="field">
-            <span>Заметка</span>
+            <span>{t("Note")}</span>
             <textarea value={form.note} onChange={set("note")} rows={2} maxLength={500} />
           </label>
-          <p className="small muted">К варианту будет приложен снимок текущего ракурса 3D-модели.</p>
+          <p className="small muted">{t("A snapshot of the current 3D view will be attached to the variant.")}</p>
           {error && (
             <p className="field-error" role="alert">
               {error}
@@ -93,10 +96,10 @@ export function SaveDialog() {
           )}
           <div className="row">
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? "Сохраняем…" : "Сохранить"}
+              {busy ? t("Saving…") : t("Save")}
             </button>
             <button type="button" className="btn btn-ghost" onClick={closeDialogs}>
-              Отмена
+              {t("Cancel")}
             </button>
           </div>
         </form>

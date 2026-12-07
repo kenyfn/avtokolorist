@@ -4,6 +4,7 @@ import { decodeShare } from "../domain/config";
 import { api } from "../services";
 import { useConfigurator } from "../state/configuratorStore";
 import { toast } from "../state/toastStore";
+import { t } from "../i18n";
 
 /** Открытие варианта по ссылке: /#/v/<код>. Применяет конфигурацию и переходит в конфигуратор. */
 export function SharedVariantRoute() {
@@ -31,7 +32,7 @@ export function SharedVariantRoute() {
         workspacePhone: ws?.phone ?? payload.from.workspacePhone,
       });
       setTab("color");
-      toast.success("Открыт вариант по ссылке. Его можно изменить и запросить расчёт.");
+      toast.success(t("Shared variant opened. You can change it and request a quote."));
       setState("ok");
     })();
   }, [code, applyConfig, setTab]);
@@ -40,17 +41,17 @@ export function SharedVariantRoute() {
   if (state === "invalid") {
     return (
       <main className="page narrow">
-        <h1>Ссылка повреждена</h1>
-        <p>Не удалось прочитать вариант: ссылка могла быть обрезана при копировании или устарела.</p>
+        <h1>{t("The link is broken")}</h1>
+        <p>{t("Could not read the variant: the link may have been cut off when copied, or it is outdated.")}</p>
         <Link className="btn btn-primary" to="/">
-          Открыть конфигуратор
+          {t("Open the configurator")}
         </Link>
       </main>
     );
   }
   return (
     <main className="page narrow" role="status">
-      <span className="spinner" aria-hidden="true" /> Открываем вариант…
+      <span className="spinner" aria-hidden="true" /> {t("Opening the variant…")}
     </main>
   );
 }

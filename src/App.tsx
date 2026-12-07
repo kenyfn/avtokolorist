@@ -11,6 +11,7 @@ import { SharedVariantRoute } from "./pages/SharedVariantRoute";
 import { WorkspacePage } from "./pages/WorkspacePage";
 import { useSession } from "./state/sessionStore";
 import { useUi } from "./state/uiStore";
+import { LANGS, t, useLang } from "./i18n";
 
 /** Закрывает модальные окна при смене страницы (например, при открытии ссылки на вариант). */
 function CloseDialogsOnNavigate() {
@@ -26,7 +27,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   if (status === "loading") {
     return (
       <main className="page narrow" role="status">
-        <span className="spinner" aria-hidden="true" /> Загрузка…
+        <span className="spinner" aria-hidden="true" /> {t("Loading…")}
       </main>
     );
   }
@@ -37,9 +38,9 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function NotFound() {
   return (
     <main className="page narrow">
-      <h1>Страница не найдена</h1>
+      <h1>{t("Page not found")}</h1>
       <Link to="/" className="btn btn-primary">
-        К конфигуратору
+        {t("Go to the configurator")}
       </Link>
     </main>
   );
@@ -47,15 +48,22 @@ function NotFound() {
 
 export function App() {
   const refresh = useSession((s) => s.refresh);
+  // Подписка на язык: при смене App перерисовывает всё дерево, и тексты берутся на новом языке.
+  const lang = useLang((s) => s.lang);
+  useEffect(() => {
+    const meta = LANGS.find((l) => l.id === lang);
+    document.documentElement.lang = meta?.htmlLang ?? "en";
+    document.title = t("AutoColorist — car color and style visualizer");
+  }, [lang]);
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
   return (
-    <HashRouter>
+    <HashRouter key={lang}>
       {/* В HashRouter якорь «#id» сменил бы маршрут, поэтому фокус переносим вручную. */}
       <button type="button" className="skip-link" onClick={() => document.getElementById("main-content")?.focus()}>
-        Перейти к содержимому
+        {t("Skip to content")}
       </button>
       <CloseDialogsOnNavigate />
       <Header />
@@ -63,10 +71,10 @@ export function App() {
         <ErrorBoundary
           fallback={
             <main className="page narrow" role="alert">
-              <h1>Произошла ошибка</h1>
-              <p>Обновите страницу. Ваша текущая конфигурация сохранена в браузере.</p>
+              <h1>{t("Something went wrong")}</h1>
+              <p>{t("Reload the page. Your current configuration is saved in the browser.")}</p>
               <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
-                Обновить
+                {t("Reload")}
               </button>
             </main>
           }

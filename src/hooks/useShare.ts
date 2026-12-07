@@ -6,6 +6,7 @@ import { canNativeShare, copyText } from "../lib/clipboard";
 import { useConfigurator } from "../state/configuratorStore";
 import { useSession } from "../state/sessionStore";
 import { toast } from "../state/toastStore";
+import { t } from "../i18n";
 
 /** Формирует ссылку на вариант (с контактами компании, если пользователь вошёл) и делится ею. */
 export function useShare() {
@@ -30,8 +31,8 @@ export function useShare() {
   const copyLink = useCallback(
     async (config: CarConfig, variantName: string | null = null) => {
       const url = linkFor(config, variantName);
-      if (await copyText(url)) toast.success("Ссылка скопирована. Отправьте её клиенту в мессенджере или по почте.");
-      else window.prompt("Скопируйте ссылку вручную:", url);
+      if (await copyText(url)) toast.success(t("Link copied. Send it to the client by messenger or email."));
+      else window.prompt(t("Copy the link manually:"), url);
       return url;
     },
     [linkFor],
@@ -42,7 +43,7 @@ export function useShare() {
       const url = linkFor(config, variantName);
       if (!canNativeShare()) return copyLink(config, variantName);
       try {
-        await navigator.share({ title: "Вариант окраски автомобиля", text: describeCar(config), url });
+        await navigator.share({ title: t("Car color variant"), text: describeCar(config), url });
       } catch (e) {
         if ((e as DOMException)?.name !== "AbortError") await copyLink(config, variantName);
       }

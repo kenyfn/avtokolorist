@@ -1,4 +1,5 @@
 import type { PartId } from "../domain/types";
+import { t } from "../i18n";
 
 export interface PartDef {
   id: PartId;
@@ -7,13 +8,69 @@ export interface PartDef {
 }
 
 export const PARTS: Record<PartId, PartDef> = {
-  hood: { id: "hood", label: "Капот", hint: "Популярно для контрастной оклейки" },
-  roof: { id: "roof", label: "Крыша", hint: "Эффект «парящей крыши», часто — чёрный глянец" },
-  trunk: { id: "trunk", label: "Крышка багажника", hint: "Для седанов и купе" },
-  bumpers: { id: "bumpers", label: "Бамперы", hint: "Передний и задний" },
-  mirrors: { id: "mirrors", label: "Корпуса зеркал", hint: "Акцент в цвет крыши или дисков" },
-  rims: { id: "rims", label: "Колёсные диски", hint: "Порошковая покраска или плёнка" },
-  spoiler: { id: "spoiler", label: "Спойлер", hint: "Для спортивных версий" },
+  hood: {
+    id: "hood",
+    get label() {
+      return t("Hood");
+    },
+    get hint() {
+      return t("Popular for a contrast wrap");
+    },
+  },
+  roof: {
+    id: "roof",
+    get label() {
+      return t("Roof");
+    },
+    get hint() {
+      return t("“Floating roof” look, often gloss black");
+    },
+  },
+  trunk: {
+    id: "trunk",
+    get label() {
+      return t("Trunk lid");
+    },
+    get hint() {
+      return t("For sedans and coupes");
+    },
+  },
+  bumpers: {
+    id: "bumpers",
+    get label() {
+      return t("Bumpers");
+    },
+    get hint() {
+      return t("Front and rear");
+    },
+  },
+  mirrors: {
+    id: "mirrors",
+    get label() {
+      return t("Mirror caps");
+    },
+    get hint() {
+      return t("Accent matching the roof or rims");
+    },
+  },
+  rims: {
+    id: "rims",
+    get label() {
+      return t("Wheels");
+    },
+    get hint() {
+      return t("Powder coating or wrap");
+    },
+  },
+  spoiler: {
+    id: "spoiler",
+    get label() {
+      return t("Spoiler");
+    },
+    get hint() {
+      return t("For sport versions");
+    },
+  },
 };
 
 export const PART_ORDER: PartId[] = ["hood", "roof", "trunk", "bumpers", "mirrors", "rims", "spoiler"];

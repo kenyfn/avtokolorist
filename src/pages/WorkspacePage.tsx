@@ -12,14 +12,23 @@ import { useConfigurator } from "../state/configuratorStore";
 import { useSession } from "../state/sessionStore";
 import { toast } from "../state/toastStore";
 import { useUi } from "../state/uiStore";
+import { dateLocale, t } from "../i18n";
 
 type Section = "configs" | "leads" | "team" | "company";
 
 const STATUS_LABELS: Record<LeadStatus, string> = {
-  new: "Новая",
-  in_progress: "В работе",
-  done: "Выполнена",
-  rejected: "Отклонена",
+  get new() {
+    return t("New");
+  },
+  get in_progress() {
+    return t("In progress");
+  },
+  get done() {
+    return t("Completed");
+  },
+  get rejected() {
+    return t("Rejected");
+  },
 };
 
 /** Загрузка данных с состояниями «загрузка / ошибка / данные». */
@@ -43,7 +52,7 @@ function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
 
 function Loadable<T>({ state, children }: { state: { data: T | null; error: string | null }; children(d: T): React.ReactNode }) {
   if (state.error) return <p className="field-error" role="alert">{state.error}</p>;
-  if (state.data === null) return <p className="muted" role="status"><span className="spinner" aria-hidden="true" /> Загрузка…</p>;
+  if (state.data === null) return <p className="muted" role="status"><span className="spinner" aria-hidden="true" /> {t("Loading…")}</p>;
   return <>{children(state.data)}</>;
 }
 
@@ -51,10 +60,10 @@ export function WorkspacePage() {
   const session = useSession((s) => s.session)!;
   const [section, setSection] = useState<Section>("configs");
   const sections: [Section, string][] = [
-    ["configs", "Варианты клиентов"],
-    ["leads", "Заявки"],
-    ["team", "Команда"],
-    ["company", "Компания"],
+    ["configs", t("Client variants")],
+    ["leads", t("Requests")],
+    ["team", t("Team")],
+    ["company", t("Company")],
   ];
   return (
     <main className="page">
@@ -66,10 +75,10 @@ export function WorkspacePage() {
           </p>
         </div>
         <Link to="/" className="btn btn-primary">
-          Открыть конфигуратор
+          {t("Open the configurator")}
         </Link>
       </div>
-      <div className="segmented wide" role="tablist" aria-label="Разделы кабинета">
+      <div className="segmented wide" role="tablist" aria-label={t("Dashboard sections")}>
         {sections.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={section === id} className={section === id ? "is-active" : ""} onClick={() => setSection(id)}>
             {label}
@@ -91,8 +100,8 @@ function ConfigsSection() {
   const state = useAsync<SavedConfig[]>(() => api.listConfigs(), [savedVersion]);
   return (
     <section className="card">
-      <h2>Сохранённые варианты</h2>
-      <p className="small muted">Сохраняйте варианты в конфигураторе — они появятся здесь для всей команды.</p>
+      <h2>{t("Saved variants")}</h2>
+      <p className="small muted">{t("Save variants in the configurator and they will appear here for the whole team.")}</p>
       <Loadable state={state}>{(items) => <SavedList items={items} />}</Loadable>
     </section>
   );
@@ -117,10 +126,10 @@ function LeadsSection() {
   };
 
   const remove = async (lead: Lead) => {
-    if (!window.confirm(`Удалить заявку №${lead.number}? Это действие нельзя отменить.`)) return;
+    if (!window.confirm(t("Delete request #{n}? This cannot be undone.", { n: lead.number }))) return;
     try {
       await api.deleteLead(lead.id);
-      toast.success("Заявка удалена.");
+      toast.success(t("Request deleted."));
       state.reload();
     } catch (e) {
       toast.error(errorMessage(e));
@@ -130,11 +139,11 @@ function LeadsSection() {
   return (
     <section className="card">
       <div className="row space-between wrap">
-        <h2>Заявки на расчёт</h2>
+        <h2>{t("Quote requests")}</h2>
         <label className="field inline">
-          <span>Статус</span>
+          <span>{t("Status")}</span>
           <select value={filter} onChange={(e) => setFilter(e.target.value as LeadStatus | "all")}>
-            <option value="all">Все</option>
+            <option value="all">{t("All")}</option>
             {Object.entries(STATUS_LABELS).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -146,7 +155,7 @@ function LeadsSection() {
       <Loadable state={state}>
         {(leads) => {
           const list = leads.filter((l) => filter === "all" || l.status === filter);
-          if (!list.length) return <p className="muted empty">Заявок пока нет.</p>;
+          if (!list.length) return <p className="muted empty">{t("No requests yet.")}</p>;
           return (
             <ul className="lead-list" role="list">
               {list.map((l) => (
@@ -167,7 +176,8 @@ function LeadsSection() {
                         )}
                       </div>
                       <div className="small muted">
-                        {new Date(l.createdAt).toLocaleString("ru-RU")} · {l.source === "shared_link" ? "по ссылке" : "из конфигуратора"}
+                        {new Date(l.createdAt).toLocaleString(dateLocale())} ·{" "}
+                        {l.source === "shared_link" ? t("via shared link") : t("from the configurator")}
                       </div>
                     </div>
                     <span className={`status status-${l.status}`}>{STATUS_LABELS[l.status]}</span>
@@ -180,7 +190,7 @@ function LeadsSection() {
                   {l.comment && <p className="small">«{l.comment}»</p>}
                   <div className="row wrap">
                     <label className="field inline">
-                      <span className="visually-hidden">Статус заявки №{l.number}</span>
+                      <span className="visually-hidden">{t("Status of request #{n}", { n: l.number })}</span>
                       <select value={l.status} onChange={(e) => updateStatus(l, e.target.value as LeadStatus)}>
                         {Object.entries(STATUS_LABELS).map(([k, v]) => (
                           <option key={k} value={k}>
@@ -198,14 +208,14 @@ function LeadsSection() {
                         navigate("/");
                       }}
                     >
-                      Открыть в конфигураторе
+                      {t("Open in the configurator")}
                     </button>
                     <button type="button" className="btn btn-sm" onClick={() => copyLink(l.config)}>
-                      Ссылка клиенту
+                      {t("Link for client")}
                     </button>
                     {can(session.user, "leads:delete") && (
                       <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(l)}>
-                        Удалить
+                        {t("Delete")}
                       </button>
                     )}
                   </div>
@@ -233,7 +243,7 @@ function TeamSection() {
     setError(null);
     try {
       await api.addMember(form);
-      toast.success("Сотрудник добавлен. Передайте ему e-mail и пароль для входа.");
+      toast.success(t("Employee added. Give them the email and password to sign in."));
       setForm({ name: "", email: "", password: "", role: "staff" });
       state.reload();
     } catch (err) {
@@ -244,10 +254,10 @@ function TeamSection() {
   };
 
   const remove = async (u: User) => {
-    if (!window.confirm(`Удалить доступ сотрудника ${u.name}?`)) return;
+    if (!window.confirm(t("Remove access for {name}?", { name: u.name }))) return;
     try {
       await api.removeMember(u.id);
-      toast.success("Доступ удалён.");
+      toast.success(t("Access removed."));
       state.reload();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -257,7 +267,7 @@ function TeamSection() {
   return (
     <div className="grid-cards">
       <section className="card">
-        <h2>Команда</h2>
+        <h2>{t("Team")}</h2>
         <Loadable state={state}>
           {(users) => (
             <ul className="member-list" role="list">
@@ -265,13 +275,13 @@ function TeamSection() {
                 <li key={u.id} className="member">
                   <div>
                     <strong>{u.name}</strong>
-                    {u.id === session.user.id && <span className="badge">это вы</span>}
+                    {u.id === session.user.id && <span className="badge">{t("you")}</span>}
                     <div className="small muted">{u.email}</div>
                   </div>
                   <span className={`badge badge-${u.role}`}>{ROLE_LABELS[u.role]}</span>
                   {isAdmin && u.id !== session.user.id && (
                     <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(u)}>
-                      Удалить
+                      {t("Delete")}
                     </button>
                   )}
                 </li>
@@ -281,19 +291,19 @@ function TeamSection() {
         </Loadable>
         <div className="small muted roles-help">
           <p>
-            <b>Администратор</b> — управляет компанией и командой, удаляет любые варианты и заявки.
+            <b>{ROLE_LABELS.admin}</b> — {t("manages the company and team, can delete any variants and requests.")}
           </p>
           <p>
-            <b>Сотрудник</b> — работает с конфигуратором, сохраняет варианты, ведёт заявки.
+            <b>{ROLE_LABELS.staff}</b> — {t("works in the configurator, saves variants and handles requests.")}
           </p>
         </div>
       </section>
       {isAdmin ? (
         <section className="card">
-          <h2>Добавить сотрудника</h2>
+          <h2>{t("Add an employee")}</h2>
           <form className="stack" onSubmit={add} noValidate>
             <label className="field">
-              <span>Имя</span>
+              <span>{t("Name")}</span>
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </label>
             <label className="field">
@@ -301,11 +311,11 @@ function TeamSection() {
               <input type="email" autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </label>
             <label className="field">
-              <span>Временный пароль (от {PASSWORD_MIN} символов)</span>
+              <span>{t("Temporary password (at least {n} characters)", { n: PASSWORD_MIN })}</span>
               <input type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
             </label>
             <label className="field">
-              <span>Роль</span>
+              <span>{t("Role")}</span>
               <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
                 <option value="staff">{ROLE_LABELS.staff}</option>
                 <option value="admin">{ROLE_LABELS.admin}</option>
@@ -317,14 +327,14 @@ function TeamSection() {
               </p>
             )}
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? "Добавляем…" : "Добавить"}
+              {busy ? t("Adding…") : t("Add")}
             </button>
           </form>
         </section>
       ) : (
         <section className="card">
-          <h2>Управление командой</h2>
-          <p className="muted">Добавлять и удалять сотрудников может только администратор.</p>
+          <h2>{t("Team management")}</h2>
+          <p className="muted">{t("Only the administrator can add and remove employees.")}</p>
         </section>
       )}
     </div>
@@ -345,7 +355,7 @@ function CompanySection() {
     setError(null);
     try {
       setWorkspace(await api.updateWorkspace(form));
-      toast.success("Данные компании сохранены.");
+      toast.success(t("Company details saved."));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -354,17 +364,17 @@ function CompanySection() {
   };
 
   const fields: [keyof typeof form, string, string][] = [
-    ["name", "Название", "organization"],
-    ["phone", "Телефон", "tel"],
+    ["name", t("Company name"), "organization"],
+    ["phone", t("Phone"), "tel"],
     ["email", "E-mail", "email"],
-    ["city", "Город", "address-level2"],
-    ["address", "Адрес", "street-address"],
+    ["city", t("City"), "address-level2"],
+    ["address", t("Address"), "street-address"],
   ];
 
   return (
     <section className="card">
-      <h2>Компания</h2>
-      <p className="small muted">Название и телефон показываются клиенту, открывшему вашу ссылку на вариант.</p>
+      <h2>{t("Company")}</h2>
+      <p className="small muted">{t("The name and phone are shown to clients who open your variant link.")}</p>
       <form className="stack" onSubmit={submit} noValidate>
         <fieldset disabled={!editable || busy} className="stack">
           {fields.map(([k, label, ac]) => (
@@ -381,14 +391,14 @@ function CompanySection() {
         )}
         {editable ? (
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Сохраняем…" : "Сохранить"}
+            {busy ? t("Saving…") : t("Save")}
           </button>
         ) : (
-          <p className="small muted">Изменять данные компании может администратор.</p>
+          <p className="small muted">{t("Only the administrator can change company details.")}</p>
         )}
       </form>
       <p className="small muted">
-        Оплата тарифов не подключена: в коде предусмотрено место для платёжного модуля (см. README → «Дорожная карта»).
+        {t("Paid plans are not connected yet: the code has a place for a payment module (see README → Roadmap).")}
       </p>
     </section>
   );

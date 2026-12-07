@@ -7,6 +7,7 @@ import { effectivePaint } from "../../domain/config";
 import { useConfigurator } from "../../state/configuratorStore";
 import { ColorWheel } from "../ColorWheel";
 import { TargetBanner } from "./TargetBanner";
+import { t } from "../../i18n";
 
 type Mode = "palette" | "wheel" | "code";
 
@@ -19,11 +20,11 @@ export function ColorTab() {
   return (
     <div className="tab-body">
       <TargetBanner />
-      <div className="segmented" role="radiogroup" aria-label="Способ выбора цвета">
+      <div className="segmented" role="radiogroup" aria-label={t("Color picker mode")}>
         {(
           [
-            ["palette", "Палитра"],
-            ["wheel", "Цветовой круг"],
+            ["palette", t("Palette")],
+            ["wheel", t("Color wheel")],
             ["code", "HEX / RGB"],
           ] as const
         ).map(([id, label]) => (
@@ -37,7 +38,7 @@ export function ColorTab() {
         <>
           <label className="check small">
             <input type="checkbox" checked={withFinish} onChange={(e) => setWithFinish(e.target.checked)} />
-            Применять вместе с рекомендованным покрытием
+            {t("Apply together with the recommended finish")}
           </label>
           {SWATCH_GROUPS.map((g) => (
             <section key={g.id} className="swatch-group" aria-label={g.label}>
@@ -82,8 +83,8 @@ export function ColorTab() {
       {mode === "code" && <CodeInputs hex={paint.hex} onApply={(hex) => (setColor(hex), addRecent(hex))} />}
 
       {recentColors.length > 0 && (
-        <section className="swatch-group" aria-label="Недавние цвета">
-          <h3>Недавние</h3>
+        <section className="swatch-group" aria-label={t("Recent colors")}>
+          <h3>{t("Recent")}</h3>
           <div className="recent-row">
             {recentColors.map((hex) => (
               <button
@@ -92,7 +93,7 @@ export function ColorTab() {
                 className="recent-btn"
                 style={{ background: hex }}
                 onClick={() => setColor(hex)}
-                aria-label={`Недавний цвет ${hex.toUpperCase()}`}
+                aria-label={t("Recent color {hex}", { hex: hex.toUpperCase() })}
                 title={hex.toUpperCase()}
               />
             ))}
@@ -101,8 +102,8 @@ export function ColorTab() {
       )}
 
       <p className="small muted">
-        Цвет на экране зависит от монитора и освещения. Перед покраской сверяйте оттенок по физическому образцу.
-        {target ? ` Сейчас меняется: ${PARTS[target].label.toLowerCase()}.` : ""}
+        {t("On-screen color depends on the display and lighting. Check the shade against a physical sample before painting.")}
+        {target ? ` ${t("Now editing: {part}.", { part: PARTS[target].label.toLowerCase() })}` : ""}
       </p>
     </div>
   );
@@ -122,7 +123,7 @@ function CodeInputs({ hex, onApply }: { hex: string; onApply(hex: string): void 
 
   const applyHex = () => {
     const n = normalizeHex(hexText);
-    if (!n) return setError("Введите код в формате #RRGGBB или #RGB, например #1565FF.");
+    if (!n) return setError(t("Enter a code as #RRGGBB or #RGB, e.g. #1565FF."));
     setError(null);
     onApply(n);
   };
@@ -130,7 +131,7 @@ function CodeInputs({ hex, onApply }: { hex: string; onApply(hex: string): void 
   const applyRgb = (next: typeof rgb) => {
     setRgb(next);
     const valid = [next.r, next.g, next.b].every((v) => Number.isInteger(v) && v >= 0 && v <= 255);
-    if (!valid) return setError("Значения R, G, B — целые числа от 0 до 255.");
+    if (!valid) return setError(t("R, G and B must be whole numbers from 0 to 255."));
     setError(null);
     onApply(rgbToHex(next));
   };
@@ -145,7 +146,7 @@ function CodeInputs({ hex, onApply }: { hex: string; onApply(hex: string): void 
         }}
       >
         <label className="field grow" htmlFor={ids.hex}>
-          <span>HEX-код</span>
+          <span>{t("HEX code")}</span>
           <input
             id={ids.hex}
             value={hexText}
@@ -160,7 +161,7 @@ function CodeInputs({ hex, onApply }: { hex: string; onApply(hex: string): void 
           />
         </label>
         <button type="submit" className="btn">
-          Применить
+          {t("Apply")}
         </button>
       </form>
       <div className="grid-3">

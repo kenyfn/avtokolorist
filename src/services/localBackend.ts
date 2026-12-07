@@ -1,4 +1,4 @@
-import { CATALOG } from "../data/catalog";
+import { getModelOrDefault } from "../data/catalog";
 import { createDefaultConfig } from "../domain/config";
 import { can } from "../domain/permissions";
 import type { Lead, SavedConfig, SessionInfo, User, Workspace } from "../domain/types";
@@ -6,6 +6,7 @@ import { PASSWORD_MIN, isEmail, normalizePhone, required } from "../domain/valid
 import type { Backend, CreateLeadInput, NewMemberInput, RegisterInput, SaveConfigInput } from "./backend";
 import { AppError } from "./errors";
 import { readJSON, writeJSON } from "./storage";
+import { t } from "../i18n";
 
 /**
  * ДЕМО-реализация слоя данных в localStorage.
@@ -13,7 +14,8 @@ import { readJSON, writeJSON } from "./storage";
  * это не замена серверной аутентификации. Для продакшена реализуйте Backend поверх API.
  */
 
-const DB_KEY = "ccs.db.v1";
+// v2: демо-данные на английском и новый каталог моделей
+const DB_KEY = "ccs.db.v2";
 const SESSION_KEY = "ccs.session.v1";
 export const DEMO_WORKSPACE_ID = "ws-demo";
 export const DEMO_CREDENTIALS = {
@@ -79,17 +81,17 @@ async function ensureSeed(): Promise<void> {
       const db = emptyDb();
       const ws: Workspace = {
         id: DEMO_WORKSPACE_ID,
-        name: "Детейлинг-центр «Глянец» (демо)",
-        phone: "+79990000000",
+        name: "Gloss Detailing Studio (demo)",
+        phone: "+77010000000",
         email: "studio@demo.local",
-        city: "Москва",
-        address: "ул. Примерная, 1 (демо-адрес)",
+        city: "Almaty",
+        address: "1 Example St. (demo address)",
         createdAt: now(),
       };
       db.workspaces.push(ws);
       for (const [role, name] of [
-        ["admin", "Анна Администратор"],
-        ["staff", "Сергей Сотрудник"],
+        ["admin", "Anna Admin"],
+        ["staff", "Daniyar Staff"],
       ] as const) {
         const salt = uid("salt");
         const cred = DEMO_CREDENTIALS[role];
@@ -104,26 +106,26 @@ async function ensureSeed(): Promise<void> {
           passwordHash: await hashPassword(cred.password, salt),
         });
       }
-      const coupe = createDefaultConfig(CATALOG[3]);
+      const coupe = createDefaultConfig(getModelOrDefault("ferrari-f40"));
       coupe.paint = { hex: "#c1121f", finish: "gloss" };
       coupe.parts = { ...coupe.parts, roof: { hex: "#0d0e10", finish: "gloss" }, mirrors: { hex: "#0d0e10", finish: "gloss" } };
-      const suv = createDefaultConfig(CATALOG[2]);
+      const suv = createDefaultConfig(getModelOrDefault("toyota-prado-150"));
       suv.paint = { hex: "#4b5320", finish: "matte" };
       suv.parts = { ...suv.parts, rims: { hex: "#1b1c1e", finish: "matte" } };
       db.configs.push(
         {
-          id: "cfg-demo-1", workspaceId: ws.id, name: "Красное купе, чёрная крыша", clientName: "Иван (демо)",
-          clientPhone: "+79990000001", note: "Хочет сравнить с сатиновым вариантом", config: coupe,
+          id: "cfg-demo-1", workspaceId: ws.id, name: "Red coupe, black roof", clientName: "Ivan (demo)",
+          clientPhone: "+77010000001", note: "Wants to compare with a satin version", config: coupe,
           thumbnail: null, createdAt: now(), createdBy: "u-demo-staff",
         },
         {
-          id: "cfg-demo-2", workspaceId: ws.id, name: "Матовый хаки для кроссовера", clientName: "Мария (демо)",
-          clientPhone: "+79990000002", note: "", config: suv, thumbnail: null, createdAt: now(), createdBy: "u-demo-admin",
+          id: "cfg-demo-2", workspaceId: ws.id, name: "Matte khaki SUV", clientName: "Maria (demo)",
+          clientPhone: "+77010000002", note: "", config: suv, thumbnail: null, createdAt: now(), createdBy: "u-demo-admin",
         },
       );
       db.leads.push({
-        id: "lead-demo-1", number: db.leadCounter++, workspaceId: ws.id, name: "Иван (демо)", phone: "+79990000001",
-        email: "", comment: "Интересует полная оклейка", carLabel: "Ориент Демо Стрела, 2025, купе", config: coupe,
+        id: "lead-demo-1", number: db.leadCounter++, workspaceId: ws.id, name: "Ivan (demo)", phone: "+77010000001",
+        email: "", comment: "Interested in a full wrap", carLabel: "Ferrari F40, 1992, coupe", config: coupe,
         status: "new", source: "shared_link", createdAt: now(),
       });
       writeJSON(DB_KEY, db);
@@ -149,7 +151,7 @@ async function requireSession(): Promise<{ db: Db; user: StoredUser; workspace: 
   const s = readJSON<StoredSession | null>(SESSION_KEY, null);
   const user = s && db.users.find((u) => u.id === s.userId);
   const workspace = user && db.workspaces.find((w) => w.id === user.workspaceId);
-  if (!user || !workspace) throw new AppError("Сессия истекла. Войдите снова.");
+  if (!user || !workspace) throw new AppError(t("Your session has expired. Please sign in again."));
   return { db, user, workspace };
 }
 
@@ -162,7 +164,7 @@ async function optionalSession() {
 }
 
 function deny(): never {
-  throw new AppError("Недостаточно прав: действие доступно администратору компании.");
+  throw new AppError(t("Not allowed: only the company administrator can do this."));
 }
 
 function startSession(user: StoredUser) {
@@ -179,15 +181,15 @@ export const localBackend: Backend = {
 
   async register(input: RegisterInput) {
     await delay(300);
-    if (!required(input.companyName)) throw new AppError("Укажите название компании.");
-    if (!normalizePhone(input.companyPhone)) throw new AppError("Проверьте телефон компании.");
-    if (input.companyEmail && !isEmail(input.companyEmail)) throw new AppError("Проверьте e-mail компании.");
-    if (!required(input.userName)) throw new AppError("Укажите ваше имя.");
-    if (!isEmail(input.email)) throw new AppError("Проверьте e-mail для входа.");
-    if (input.password.length < PASSWORD_MIN) throw new AppError(`Пароль — минимум ${PASSWORD_MIN} символов.`);
+    if (!required(input.companyName)) throw new AppError(t("Enter the company name."));
+    if (!normalizePhone(input.companyPhone)) throw new AppError(t("Check the company phone."));
+    if (input.companyEmail && !isEmail(input.companyEmail)) throw new AppError(t("Check the company email."));
+    if (!required(input.userName)) throw new AppError(t("Enter your name."));
+    if (!isEmail(input.email)) throw new AppError(t("Check the sign-in email."));
+    if (input.password.length < PASSWORD_MIN) throw new AppError(t("Password must be at least {n} characters.", { n: PASSWORD_MIN }));
     const db = await load();
     const email = input.email.trim().toLowerCase();
-    if (db.users.some((u) => u.email === email)) throw new AppError("Пользователь с таким e-mail уже зарегистрирован.");
+    if (db.users.some((u) => u.email === email)) throw new AppError(t("A user with this email is already registered."));
     const ws: Workspace = {
       id: uid("ws"),
       name: input.companyName.trim(),
@@ -220,10 +222,10 @@ export const localBackend: Backend = {
     const db = await load();
     const user = db.users.find((u) => u.email === email.trim().toLowerCase());
     if (!user || (await hashPassword(password, user.salt)) !== user.passwordHash) {
-      throw new AppError("Неверный e-mail или пароль.");
+      throw new AppError(t("Wrong email or password."));
     }
     const workspace = db.workspaces.find((w) => w.id === user.workspaceId);
-    if (!workspace) throw new AppError("Рабочее пространство компании не найдено.");
+    if (!workspace) throw new AppError(t("Company workspace not found."));
     startSession(user);
     return { user: publicUser(user), workspace };
   },
@@ -236,9 +238,9 @@ export const localBackend: Backend = {
     await delay();
     const { db, user, workspace } = await requireSession();
     if (!can(user, "workspace:edit")) deny();
-    if (patch.name !== undefined && !required(patch.name)) throw new AppError("Название не может быть пустым.");
-    if (patch.phone !== undefined && !normalizePhone(patch.phone)) throw new AppError("Проверьте телефон.");
-    if (patch.email && !isEmail(patch.email)) throw new AppError("Проверьте e-mail.");
+    if (patch.name !== undefined && !required(patch.name)) throw new AppError(t("The name cannot be empty."));
+    if (patch.phone !== undefined && !normalizePhone(patch.phone)) throw new AppError(t("Check the phone number."));
+    if (patch.email && !isEmail(patch.email)) throw new AppError(t("Check the email address."));
     const next: Workspace = {
       ...workspace,
       ...patch,
@@ -265,11 +267,11 @@ export const localBackend: Backend = {
     await delay();
     const { db, user, workspace } = await requireSession();
     if (!can(user, "members:manage")) deny();
-    if (!required(input.name)) throw new AppError("Укажите имя сотрудника.");
-    if (!isEmail(input.email)) throw new AppError("Проверьте e-mail сотрудника.");
-    if (input.password.length < PASSWORD_MIN) throw new AppError(`Пароль — минимум ${PASSWORD_MIN} символов.`);
+    if (!required(input.name)) throw new AppError(t("Enter the employee name."));
+    if (!isEmail(input.email)) throw new AppError(t("Check the employee email."));
+    if (input.password.length < PASSWORD_MIN) throw new AppError(t("Password must be at least {n} characters.", { n: PASSWORD_MIN }));
     const email = input.email.trim().toLowerCase();
-    if (db.users.some((u) => u.email === email)) throw new AppError("Этот e-mail уже используется.");
+    if (db.users.some((u) => u.email === email)) throw new AppError(t("This email is already in use."));
     const salt = uid("salt");
     const member: StoredUser = {
       id: uid("u"),
@@ -290,9 +292,9 @@ export const localBackend: Backend = {
     await delay();
     const { db, user, workspace } = await requireSession();
     if (!can(user, "members:manage")) deny();
-    if (userId === user.id) throw new AppError("Нельзя удалить собственную учётную запись.");
+    if (userId === user.id) throw new AppError(t("You cannot delete your own account."));
     const target = db.users.find((u) => u.id === userId && u.workspaceId === workspace.id);
-    if (!target) throw new AppError("Сотрудник не найден.");
+    if (!target) throw new AppError(t("Employee not found."));
     db.users = db.users.filter((u) => u.id !== userId);
     save(db);
   },
@@ -308,8 +310,8 @@ export const localBackend: Backend = {
 
   async saveConfig(input: SaveConfigInput) {
     await delay();
-    if (!required(input.name, 120)) throw new AppError("Дайте варианту название.");
-    if (input.clientPhone && !normalizePhone(input.clientPhone)) throw new AppError("Проверьте телефон клиента.");
+    if (!required(input.name, 120)) throw new AppError(t("Give the variant a name."));
+    if (input.clientPhone && !normalizePhone(input.clientPhone)) throw new AppError(t("Check the client phone."));
     const s = await optionalSession();
     const item: SavedConfig = {
       id: uid("cfg"),
@@ -342,9 +344,9 @@ export const localBackend: Backend = {
       return;
     }
     const item = s.db.configs.find((c) => c.id === id && c.workspaceId === s.workspace.id);
-    if (!item) throw new AppError("Вариант не найден.");
+    if (!item) throw new AppError(t("Variant not found."));
     if (item.createdBy !== s.user.id && !can(s.user, "configs:delete-any")) {
-      throw new AppError("Сотрудник может удалять только свои варианты.");
+      throw new AppError(t("Employees can delete only their own variants."));
     }
     s.db.configs = s.db.configs.filter((c) => c.id !== id);
     save(s.db);
@@ -352,10 +354,10 @@ export const localBackend: Backend = {
 
   async createLead(input: CreateLeadInput) {
     await delay(350);
-    if (!required(input.name, 100)) throw new AppError("Укажите имя.");
+    if (!required(input.name, 100)) throw new AppError(t("Enter your name."));
     const phone = normalizePhone(input.phone);
-    if (!phone) throw new AppError("Проверьте номер телефона: нужно 10–15 цифр.");
-    if (input.email && !isEmail(input.email)) throw new AppError("Проверьте e-mail.");
+    if (!phone) throw new AppError(t("Check the phone number: 10–15 digits are required."));
+    if (input.email && !isEmail(input.email)) throw new AppError(t("Check the email address."));
     const db = await load();
     const lead: Lead = {
       id: uid("lead"),
@@ -389,7 +391,7 @@ export const localBackend: Backend = {
     const { db, user, workspace } = await requireSession();
     if (!can(user, "leads:update")) deny();
     const lead = db.leads.find((l) => l.id === id && l.workspaceId === workspace.id);
-    if (!lead) throw new AppError("Заявка не найдена.");
+    if (!lead) throw new AppError(t("Request not found."));
     lead.status = status;
     save(db);
     return lead;

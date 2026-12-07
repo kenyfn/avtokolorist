@@ -9,6 +9,7 @@ import { useSession } from "../../state/sessionStore";
 import { toast } from "../../state/toastStore";
 import { useUi } from "../../state/uiStore";
 import { SavedList } from "../SavedList";
+import { t } from "../../i18n";
 
 export function SaveTab() {
   const config = useConfigurator((s) => s.config);
@@ -34,8 +35,8 @@ export function SaveTab() {
 
   return (
     <div className="tab-body">
-      <section className="summary-card" aria-label="Текущая конфигурация">
-        <h3>Текущий вариант</h3>
+      <section className="summary-card" aria-label={t("Current configuration")}>
+        <h3>{t("Current variant")}</h3>
         <ul className="summary-lines">
           {lines.map((l) => (
             <li key={l}>{l}</li>
@@ -43,45 +44,46 @@ export function SaveTab() {
         </ul>
         <div className="row wrap">
           <button type="button" className="btn btn-primary" onClick={openSave}>
-            Сохранить вариант
+            {t("Save variant")}
           </button>
           <button type="button" className="btn" onClick={() => copyLink(config)}>
-            Скопировать ссылку
+            {t("Copy link")}
           </button>
           {canNativeShare() && (
             <button type="button" className="btn" onClick={() => nativeShare(config)}>
-              Поделиться…
+              {t("Share…")}
             </button>
           )}
           <button
             type="button"
             className="btn btn-ghost"
             onClick={async () => {
-              if (await copyText(lines.join("\n"))) toast.success("Описание скопировано.");
+              if (await copyText(lines.join("\n"))) toast.success(t("Description copied."));
             }}
           >
-            Копировать описание
+            {t("Copy description")}
           </button>
           <button type="button" className="btn btn-accent" onClick={openLead}>
-            Запросить расчёт
+            {t("Request a quote")}
           </button>
         </div>
         {!session && (
           <p className="small muted">
-            Вы не вошли: варианты сохраняются только в этом браузере. Компании могут войти, чтобы хранить варианты клиентов в
-            рабочем пространстве.
+            {t(
+              "You are not signed in: variants are saved only in this browser. Companies can sign in to keep client variants in their workspace.",
+            )}
           </p>
         )}
       </section>
 
-      <section aria-label="Сохранённые варианты">
-        <h3>{session ? `Варианты компании «${session.workspace.name}»` : "Мои сохранённые варианты"}</h3>
+      <section aria-label={t("Saved variants")}>
+        <h3>{session ? t("Variants of “{company}”", { company: session.workspace.name }) : t("My saved variants")}</h3>
         {error && (
           <p className="field-error" role="alert">
             {error}
           </p>
         )}
-        {!items && !error && <p className="muted" role="status">Загрузка…</p>}
+        {!items && !error && <p className="muted" role="status">{t("Loading…")}</p>}
         {items && <SavedList items={items} compact />}
       </section>
     </div>

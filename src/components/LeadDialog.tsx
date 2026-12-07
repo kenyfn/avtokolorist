@@ -7,6 +7,7 @@ import { useConfigurator } from "../state/configuratorStore";
 import { useSession } from "../state/sessionStore";
 import { useUi } from "../state/uiStore";
 import { Dialog } from "./ui/Dialog";
+import { t } from "../i18n";
 
 type Errors = Partial<Record<"name" | "phone" | "email" | "consent", string>>;
 
@@ -36,10 +37,10 @@ export function LeadDialog() {
 
   const validate = (): Errors => {
     const e: Errors = {};
-    if (!required(form.name, 100)) e.name = "Укажите имя.";
-    if (!normalizePhone(form.phone)) e.phone = "Укажите телефон: 10–15 цифр, например +7 900 123-45-67.";
-    if (form.email && !isEmail(form.email)) e.email = "Проверьте адрес e-mail.";
-    if (!form.consent) e.consent = "Нужно согласие на обработку данных.";
+    if (!required(form.name, 100)) e.name = t("Enter your name.");
+    if (!normalizePhone(form.phone)) e.phone = t("Enter a phone number: 10–15 digits, e.g. +7 701 123-45-67.");
+    if (form.email && !isEmail(form.email)) e.email = t("Check the email address.");
+    if (!form.consent) e.consent = t("Consent to data processing is required.");
     return e;
   };
 
@@ -82,23 +83,31 @@ export function LeadDialog() {
   });
 
   return (
-    <Dialog open={leadOpen} title="Запрос расчёта стоимости" onClose={closeDialogs}>
+    <Dialog open={leadOpen} title={t("Request a price quote")} onClose={closeDialogs}>
       {lead ? (
         <div className="stack" role="status">
-          <p className="success-big">✓ Заявка №{lead.number} отправлена</p>
+          <p className="success-big">✓ {t("Request #{n} sent", { n: lead.number })}</p>
           <p>
-            {companyName ? `Компания «${companyName}»` : "Менеджер"} свяжется с вами по номеру {formatPhone(lead.phone)} и рассчитает
-            стоимость покраски или оклейки.
+            {companyName
+              ? t("“{company}” will call you at {phone} and calculate the cost of painting or wrapping.", {
+                  company: companyName,
+                  phone: formatPhone(lead.phone),
+                })
+              : t("A manager will call you at {phone} and calculate the cost of painting or wrapping.", {
+                  phone: formatPhone(lead.phone),
+                })}
           </p>
-          <p className="small muted">Демо-режим: заявка сохранена в браузере и видна в кабинете компании на этом устройстве.</p>
+          <p className="small muted">
+            {t("Demo mode: the request is stored in this browser and is visible in the company dashboard on this device.")}
+          </p>
           <button type="button" className="btn btn-primary" onClick={closeDialogs}>
-            Закрыть
+            {t("Close")}
           </button>
         </div>
       ) : (
         <form className="stack" onSubmit={submit} noValidate>
           <div className="summary-card compact">
-            <strong>Выбранная конфигурация</strong>
+            <strong>{t("Selected configuration")}</strong>
             <ul className="summary-lines">
               {describeConfig(config).map((l) => (
                 <li key={l}>{l}</li>
@@ -106,27 +115,27 @@ export function LeadDialog() {
             </ul>
           </div>
           <label className="field" htmlFor={`${id}-name`}>
-            <span>Имя *</span>
+            <span>{t("Name *")}</span>
             <input {...field("name")} autoComplete="name" maxLength={100} />
             {errors.name && <em id={`${id}-name-err`} className="field-error">{errors.name}</em>}
           </label>
           <label className="field" htmlFor={`${id}-phone`}>
-            <span>Телефон *</span>
+            <span>{t("Phone *")}</span>
             <input {...field("phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 900 123-45-67" />
             {errors.phone && <em id={`${id}-phone-err`} className="field-error">{errors.phone}</em>}
           </label>
           <label className="field" htmlFor={`${id}-email`}>
-            <span>E-mail (необязательно)</span>
+            <span>{t("Email (optional)")}</span>
             <input {...field("email")} type="email" autoComplete="email" />
             {errors.email && <em id={`${id}-email-err`} className="field-error">{errors.email}</em>}
           </label>
           <label className="field">
-            <span>Комментарий</span>
+            <span>{t("Comment")}</span>
             <textarea
               rows={3}
               maxLength={1000}
               value={form.comment}
-              placeholder="Покраска или плёнка, сроки, удобное время для звонка"
+              placeholder={t("Paint or wrap, timing, best time to call")}
               onChange={(e) => setForm((f) => ({ ...f, comment: e.target.value }))}
             />
           </label>
@@ -138,7 +147,7 @@ export function LeadDialog() {
               aria-invalid={!!errors.consent}
               onChange={(e) => setForm((f) => ({ ...f, consent: e.target.checked }))}
             />
-            <span>Согласен на обработку персональных данных для расчёта стоимости *</span>
+            <span>{t("I agree to the processing of my personal data for the quote *")}</span>
           </label>
           {errors.consent && <em className="field-error">{errors.consent}</em>}
           {serverError && (
@@ -148,10 +157,10 @@ export function LeadDialog() {
           )}
           <div className="row">
             <button type="submit" className="btn btn-accent" disabled={busy}>
-              {busy ? "Отправляем…" : "Отправить заявку"}
+              {busy ? t("Sending…") : t("Send request")}
             </button>
             <button type="button" className="btn btn-ghost" onClick={closeDialogs}>
-              Отмена
+              {t("Cancel")}
             </button>
           </div>
         </form>

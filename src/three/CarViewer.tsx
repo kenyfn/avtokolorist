@@ -8,6 +8,7 @@ import type { CarConfig, GltfPartRule, PartId } from "../domain/types";
 import { ErrorBoundary } from "../components/ui/ErrorBoundary";
 import { DEFAULT_GLTF_RULES, GltfCar } from "./GltfCar";
 import { ProceduralCar } from "./ProceduralCar";
+import { t } from "../i18n";
 
 type OrbitControlsImpl = { target: Vector3; update(): void };
 
@@ -135,7 +136,7 @@ function LoadingOverlay() {
   return (
     <div className="viewer-loading" role="status" aria-live="polite">
       <span className="spinner" aria-hidden="true" />
-      Загрузка модели… {Math.round(progress)}%
+      {t("Loading model…")} {Math.round(progress)}%
     </div>
   );
 }
@@ -154,14 +155,18 @@ export function CarViewer({ config, selected, interactive, autoRotate, customMod
   const spec = BODY_PRESETS[asset.kind === "procedural" ? asset.preset : config.bodyType];
 
   useEffect(() => {
-    if (!webgl) onModelError("Ваш браузер не поддерживает WebGL — 3D-просмотр недоступен.");
+    if (!webgl) onModelError(t("Your browser does not support WebGL, so the 3D view is unavailable."));
   }, [webgl, onModelError]);
 
   if (!webgl) {
     return (
       <div className="viewer-fallback" role="alert">
-        <strong>3D-просмотр недоступен</strong>
-        <p>Браузер или видеодрайвер не поддерживает WebGL. Откройте сайт в актуальной версии Chrome, Edge, Firefox или Safari. Остальные функции (выбор цвета, сохранение, заявка) продолжают работать.</p>
+        <strong>{t("3D view unavailable")}</strong>
+        <p>
+          {t(
+            "Your browser or graphics driver does not support WebGL. Open the site in a current version of Chrome, Edge, Firefox or Safari. Everything else (color choice, saving, quote requests) still works.",
+          )}
+        </p>
       </div>
     );
   }
@@ -177,7 +182,7 @@ export function CarViewer({ config, selected, interactive, autoRotate, customMod
         dpr={[1, 2]}
         camera={{ position: INITIAL_CAMERA.toArray(), fov: 35, near: 0.1, far: 100 }}
         gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}
-        aria-label="Интерактивная 3D-модель автомобиля. Перетаскивайте для вращения, прокрутка или щипок — масштаб."
+        aria-label={t("Interactive 3D car model. Drag to rotate; scroll or pinch to zoom.")}
         onPointerMissed={() => undefined}
       >
         <ambientLight intensity={0.25} />
@@ -188,7 +193,7 @@ export function CarViewer({ config, selected, interactive, autoRotate, customMod
         {gltfSource ? (
           <ErrorBoundary
             resetKey={gltfSource.url}
-            onError={() => onModelError("Не удалось загрузить 3D-модель. Показана демонстрационная модель.")}
+            onError={() => onModelError(t("Could not load the 3D model. A demo model is shown instead."))}
             fallback={procedural}
           >
             <Suspense fallback={null}>
